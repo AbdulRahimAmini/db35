@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orphanage Pro</title>
+
+<style>
+body{margin:0;font-family:Arial;display:flex}
+.sidebar{width:240px;background:#111;color:#fff;height:100vh;padding:20px}
+.sidebar h2{color:#ffcc00}
+.sidebar a{display:block;color:#fff;margin:12px 0;text-decoration:none}
+.main{flex:1;padding:20px}
+.card{background:#f4f4f4;padding:15px;margin-bottom:15px;border-radius:8px}
+table{width:100%;border-collapse:collapse}
+th,td{border:1px solid #ccc;padding:8px}
+input,select{margin:5px;padding:6px}
+</style>
+
+</head>
+<body>
+
+<div class="sidebar">
+<h2>OrphanPro</h2>
+<a onclick="show('dashboard')">Dashboard</a>
+<a onclick="show('students')">Students</a>
+<a onclick="show('reports')">Reports</a>
+</div>
+
+<div class="main">
+
+<div id="dashboard">
+<h2>Dashboard</h2>
+<div class="card">
+Total Students: <span id="count"></span>
+</div>
+</div>
+
+<div id="students" style="display:none">
+<h2>Students</h2>
+
+<div class="card">
+<input id="name" placeholder="Name">
+<input id="father" placeholder="Father">
+<input id="phone" placeholder="Phone">
+<input id="age" placeholder="Age">
+<select id="gender">
+<option>Male</option>
+<option>Female</option>
+</select>
+<input id="school" placeholder="School">
+<input id="course" placeholder="Course">
+<select id="shift">
+<option>AM</option>
+<option>PM</option>
+</select>
+<input type="file" id="photo">
+<button onclick="addStudent()">Add</button>
+</div>
+
+<div class="card">
+Filter:
+<select id="f_gender">
+<option value="">All</option>
+<option>Male</option>
+<option>Female</option>
+</select>
+<button onclick="loadStudents()">Apply</button>
+</div>
+
+<div class="card">
+<table>
+<thead>
+<tr>
+<th>Name</th><th>Age</th><th>Gender</th><th>School</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+</div>
+
+</div>
+
+<div id="reports" style="display:none">
+<h2>Reports</h2>
+<button onclick="exportCSV()">Export CSV</button>
+</div>
+
+</div>
+
+<script>
+const API="/api/students";
+
+function show(id){
+document.querySelectorAll(".main > div").forEach(d=>d.style.display="none");
+document.getElementById(id).style.display="block";
+}
+
+async function loadStudents(){
+ let url=API;
+ const g=f_gender.value;
+ if(g) url+="?gender="+g;
+
+ const r=await fetch(url);
+ const d=await r.json();
+
+ count.innerText=d.length;
+
+ list.innerHTML=d.map(x=>`
+<tr>
+<td>${x.name}</td>
+<td>${x.age}</td>
+<td>${x.gender}</td>
+<td>${x.school}</td>
+</tr>`).join("");
+}
+
+async function addStudent(){
+ const form=new FormData();
+ form.append("name",name.value);
+ form.append("father",father.value);
+ form.append("phone",phone.value);
+ form.append("age",age.value);
+ form.append("gender",gender.value);
+ form.append("school",school.value);
+ form.append("course",course.value);
+ form.append("shift",shift.value);
+ form.append("photo",photo.files[0]);
+
+ await fetch(API,{
+  method:"POST",
+  body:form
+ });
+
+ loadStudents();
+}
+
+function exportCSV(){
+ fetch(API).then(r=>r.json()).then(data=>{
+  let csv="Name,Age,Gender\n";
+  data.forEach(x=>{
+   csv+=`${x.name},${x.age},${x.gender}\n`;
+  });
+  const blob=new Blob([csv]);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="report.csv";
+  a.click();
+ });
+}
+
+loadStudents();
+</script>
+
+</body>
+</html>
